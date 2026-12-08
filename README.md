@@ -49,10 +49,13 @@ python scripts/seed.py            # демо-данные (по умолчани
 | Адрес | Что там |
 |---|---|
 | http://localhost:3000 | веб-интерфейс |
-| http://localhost:8080/playground | GraphQL Playground |
+| http://localhost:3000/playground | GraphQL Playground |
 | http://localhost:8090 | эмулятор 1С: выгруженные данные |
 | http://localhost:15672 | RabbitMQ (guest / guest) |
 | http://localhost:9001 | консоль MinIO (minioadmin / minioadmin) |
+
+Если какой-то порт на компьютере занят, его можно переопределить переменной окружения
+(`WEB_PORT`, `ONEC_PORT`, `RABBIT_UI_PORT`, `MINIO_UI_PORT`), например в PowerShell: `$env:WEB_PORT=3001; docker compose up -d`.
 
 Учётные записи:
 - администратор: `admin@rentestate.local` / `admin123`;

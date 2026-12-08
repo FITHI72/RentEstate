@@ -1,7 +1,9 @@
 # Локальное развёртывание всей системы: docker compose up --build
-# Интерфейс: http://localhost:3000   GraphQL Playground: http://localhost:8080/playground
+# Интерфейс: http://localhost:3000   GraphQL Playground: http://localhost:3000/playground
 # RabbitMQ: http://localhost:15672 (guest/guest)   MinIO: http://localhost:9001 (minioadmin/minioadmin)
 # Эмулятор 1С: http://localhost:8090
+# Если порт занят, его можно переопределить, например: $env:WEB_PORT=3001 (PowerShell)
+# или WEB_PORT=3001 docker compose up -d. Переменные: WEB_PORT, ONEC_PORT, RABBIT_UI_PORT, MINIO_UI_PORT.
 
 x-go-service: &go-service
   restart: unless-stopped
@@ -44,7 +46,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
-    ports: ["15672:15672"]
+    ports: ["${RABBIT_UI_PORT:-15672}:15672"]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -61,7 +63,7 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     volumes: [miniodata:/data]
-    ports: ["9001:9001"]
+    ports: ["${MINIO_UI_PORT:-9001}:9001"]
 
   onec-mock:
     build: { context: ., args: { SERVICE: mocks/onec-odata } }
@@ -69,7 +71,7 @@ services:
     environment:
       ONEC_USER: odata
       ONEC_PASSWORD: odata
-    ports: ["8090:8090"]
+    ports: ["${ONEC_PORT:-8090}:8090"]
 
   auth-service:
     <<: *go-service
@@ -129,14 +131,14 @@ services:
       LEASE_ADDR: lease-service:50053
       INTEGRATION_ADDR: integration-service:50054
       CORS_ORIGINS: http://localhost:3000,http://localhost:5173
-    ports: ["8080:8080"]
+    # наружу шлюз не публикуется: браузер обращается к нему через nginx (web)
 
   web:
     build: ./web
     image: rentestate/web
     restart: unless-stopped
     depends_on: [api-gateway]
-    ports: ["3000:80"]
+    ports: ["${WEB_PORT:-3000}:80"]
 
 volumes:
   pgdata:
