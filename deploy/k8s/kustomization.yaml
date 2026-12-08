@@ -1,0 +1,28 @@
+# Применение: kubectl apply -k deploy/k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: rentestate
+resources:
+  - 00-namespace.yaml
+  - 01-config.yaml
+  - 10-postgres.yaml
+  - 11-redis.yaml
+  - 12-rabbitmq.yaml
+  - 13-minio.yaml
+  - 20-auth-service.yaml
+  - 21-property-service.yaml
+  - 22-lease-service.yaml
+  - 23-integration-service.yaml
+  - 30-api-gateway.yaml
+  - 31-web.yaml
+  - 32-onec-mock.yaml
+  - 40-ingress.yaml
+  - 41-network-policy.yaml
+images:
+  - { name: rentestate/auth-service, newTag: latest }
+  - { name: rentestate/property-service, newTag: latest }
+  - { name: rentestate/lease-service, newTag: latest }
+  - { name: rentestate/integration-service, newTag: latest }
+  - { name: rentestate/api-gateway, newTag: latest }
+  - { name: rentestate/web, newTag: latest }
+  - { name: rentestate/onec-odata-mock, newTag: latest }

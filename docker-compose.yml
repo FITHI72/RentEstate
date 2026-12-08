@@ -1,0 +1,138 @@
+# Локальное развёртывание всей системы: docker compose up --build
+# Интерфейс: http://localhost:3000   GraphQL Playground: http://localhost:8080/playground
+# RabbitMQ: http://localhost:15672 (guest/guest)   MinIO: http://localhost:9001 (minioadmin/minioadmin)
+# Эмулятор 1С: http://localhost:8090
+
+x-go-service: &go-service
+  restart: unless-stopped
+  depends_on: &infra
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+x-env: &common-env
+  JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+  REDIS_ADDR: redis:6379
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rentestate
+      POSTGRES_PASSWORD: rentestate
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rentestate"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ["15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 30
+
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes: [miniodata:/data]
+    ports: ["9001:9001"]
+
+  onec-mock:
+    build: { context: ., args: { SERVICE: mocks/onec-odata } }
+    image: rentestate/onec-odata-mock
+    environment:
+      ONEC_USER: odata
+      ONEC_PASSWORD: odata
+    ports: ["8090:8090"]
+
+  auth-service:
+    <<: *go-service
+    build: { context: ., args: { SERVICE: services/auth } }
+    image: rentestate/auth-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/auth_db?sslmode=disable
+      ADMIN_EMAIL: admin@rentestate.local
+      ADMIN_PASSWORD: admin123
+
+  property-service:
+    <<: *go-service
+    build: { context: ., args: { SERVICE: services/property } }
+    image: rentestate/property-service
+    depends_on:
+      <<: *infra
+      minio: { condition: service_started }
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/property_db?sslmode=disable
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: property-photos
+
+  lease-service:
+    <<: *go-service
+    build: { context: ., args: { SERVICE: services/lease } }
+    image: rentestate/lease-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/lease_db?sslmode=disable
+      PROPERTY_ADDR: property-service:50052
+
+  integration-service:
+    <<: *go-service
+    build: { context: ., args: { SERVICE: services/integration } }
+    image: rentestate/integration-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/integration_db?sslmode=disable
+      AUTH_ADDR: auth-service:50051
+      ONEC_ODATA_URL: http://onec-mock:8090/accounting/odata/standard.odata
+      ONEC_USER: odata
+      ONEC_PASSWORD: odata
+
+  api-gateway:
+    build: { context: ., args: { SERVICE: gateway } }
+    image: rentestate/api-gateway
+    restart: unless-stopped
+    depends_on: [auth-service, property-service, lease-service, integration-service]
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      AUTH_ADDR: auth-service:50051
+      PROPERTY_ADDR: property-service:50052
+      LEASE_ADDR: lease-service:50053
+      INTEGRATION_ADDR: integration-service:50054
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports: ["8080:8080"]
+
+  web:
+    build: ./web
+    image: rentestate/web
+    restart: unless-stopped
+    depends_on: [api-gateway]
+    ports: ["3000:80"]
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

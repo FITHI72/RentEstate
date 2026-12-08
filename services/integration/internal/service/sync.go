@@ -19,6 +19,9 @@ import (
 	"github.com/FITHI72/rentestate/services/integration/internal/repository"
 )
 
+// oneCZone — часовой пояс информационной базы 1С (Москва, UTC+3).
+var oneCZone = time.FixedZone("MSK", 3*60*60)
+
 // MaxAttempts — после стольких неудач событие помечается failed и
 // больше не повторяется автоматически (разбирается администратором).
 const MaxAttempts = 5
@@ -159,7 +162,7 @@ func (s *Sync) syncPayment(ctx context.Context, p events.PaymentPaidPayload) (st
 		paidAt = time.Now()
 	}
 	return s.onec.Create(ctx, onec.DocumentBankReceipt, onec.BankReceipt{
-		Date:            paidAt.Format("2006-01-02T15:04:05"),
+		Date:            paidAt.In(oneCZone).Format("2006-01-02T15:04:05"), // 1С хранит местное время
 		OperationKind:   "ОплатаПокупателя",
 		CounterpartyKey: cpRef,
 		ContractKey:     contractRef,

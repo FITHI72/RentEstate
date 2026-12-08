@@ -1,0 +1,51 @@
+# property-service — gRPC-микросервис (services/property)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: property-service
+  namespace: rentestate
+  labels: { app: property-service, tier: backend }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: property-service }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: property-service, tier: backend }
+    spec:
+      containers:
+        - name: property-service
+          image: rentestate/property-service:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: grpc, containerPort: 50052 }]
+          env:
+            - { name: GRPC_ADDR, value: ":50052" }
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: PROPERTY_DATABASE_URL } } }
+            - { name: REDIS_ADDR, valueFrom: { configMapKeyRef: { name: rentestate-config, key: REDIS_ADDR } } }
+            - { name: RABBITMQ_URL, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: RABBITMQ_URL } } }
+            - { name: MINIO_ENDPOINT, valueFrom: { configMapKeyRef: { name: rentestate-config, key: MINIO_ENDPOINT } } }
+            - { name: MINIO_BUCKET, valueFrom: { configMapKeyRef: { name: rentestate-config, key: MINIO_BUCKET } } }
+            - { name: MINIO_ACCESS_KEY, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: MINIO_ACCESS_KEY } } }
+            - { name: MINIO_SECRET_KEY, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: MINIO_SECRET_KEY } } }
+          readinessProbe:
+            grpc: { port: 50052 }
+            periodSeconds: 5
+          livenessProbe:
+            grpc: { port: 50052 }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: property-service
+  namespace: rentestate
+spec:
+  selector: { app: property-service }
+  ports: [{ name: grpc, port: 50052, targetPort: 50052 }]

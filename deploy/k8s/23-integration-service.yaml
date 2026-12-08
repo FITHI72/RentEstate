@@ -1,0 +1,50 @@
+# integration-service — gRPC-микросервис (services/integration)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: integration-service
+  namespace: rentestate
+  labels: { app: integration-service, tier: backend }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: integration-service }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: integration-service, tier: backend }
+    spec:
+      containers:
+        - name: integration-service
+          image: rentestate/integration-service:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: grpc, containerPort: 50054 }]
+          env:
+            - { name: GRPC_ADDR, value: ":50054" }
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: INTEGRATION_DATABASE_URL } } }
+            - { name: RABBITMQ_URL, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: RABBITMQ_URL } } }
+            - { name: AUTH_ADDR, valueFrom: { configMapKeyRef: { name: rentestate-config, key: AUTH_ADDR } } }
+            - { name: ONEC_ODATA_URL, valueFrom: { configMapKeyRef: { name: rentestate-config, key: ONEC_ODATA_URL } } }
+            - { name: ONEC_USER, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: ONEC_USER } } }
+            - { name: ONEC_PASSWORD, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: ONEC_PASSWORD } } }
+          readinessProbe:
+            grpc: { port: 50054 }
+            periodSeconds: 5
+          livenessProbe:
+            grpc: { port: 50054 }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: integration-service
+  namespace: rentestate
+spec:
+  selector: { app: integration-service }
+  ports: [{ name: grpc, port: 50054, targetPort: 50054 }]

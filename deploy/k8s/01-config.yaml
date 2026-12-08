@@ -1,0 +1,41 @@
+# Общие настройки сервисов. Секреты в учебном проекте хранятся в Secret;
+# в промышленной эксплуатации — во внешнем хранилище (Vault, Sealed Secrets).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rentestate-config
+  namespace: rentestate
+data:
+  REDIS_ADDR: redis:6379
+  MINIO_ENDPOINT: minio:9000
+  MINIO_BUCKET: property-photos
+  AUTH_ADDR: auth-service:50051
+  PROPERTY_ADDR: property-service:50052
+  LEASE_ADDR: lease-service:50053
+  INTEGRATION_ADDR: integration-service:50054
+  ONEC_ODATA_URL: http://onec-mock:8090/accounting/odata/standard.odata
+  CORS_ORIGINS: http://rentestate.local
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rentestate-secrets
+  namespace: rentestate
+type: Opaque
+stringData:
+  JWT_SECRET: change-me-in-production
+  POSTGRES_USER: rentestate
+  POSTGRES_PASSWORD: rentestate
+  RABBITMQ_URL: amqp://rentestate:rentestate@rabbitmq:5672/
+  RABBITMQ_DEFAULT_USER: rentestate
+  RABBITMQ_DEFAULT_PASS: rentestate
+  MINIO_ACCESS_KEY: minioadmin
+  MINIO_SECRET_KEY: minioadmin123
+  ONEC_USER: odata
+  ONEC_PASSWORD: odata
+  ADMIN_EMAIL: admin@rentestate.local
+  ADMIN_PASSWORD: admin123
+  AUTH_DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/auth_db?sslmode=disable
+  PROPERTY_DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/property_db?sslmode=disable
+  LEASE_DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/lease_db?sslmode=disable
+  INTEGRATION_DATABASE_URL: postgres://rentestate:rentestate@postgres:5432/integration_db?sslmode=disable

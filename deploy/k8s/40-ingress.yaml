@@ -1,0 +1,17 @@
+# Внешний доступ через Ingress-контроллер (nginx): http://rentestate.local
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rentestate
+  namespace: rentestate
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 8m
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: rentestate.local
+      http:
+        paths:
+          - { path: /graphql, pathType: Prefix, backend: { service: { name: api-gateway, port: { number: 8080 } } } }
+          - { path: /media, pathType: Prefix, backend: { service: { name: api-gateway, port: { number: 8080 } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: web, port: { number: 80 } } } }

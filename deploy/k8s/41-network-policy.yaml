@@ -1,0 +1,14 @@
+# Сетевая политика: к gRPC-сервисам и хранилищам могут обращаться только
+# поды внутри пространства имён; снаружи доступны лишь шлюз и фронтенд.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-internal-only
+  namespace: rentestate
+spec:
+  podSelector:
+    matchLabels: { tier: backend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}

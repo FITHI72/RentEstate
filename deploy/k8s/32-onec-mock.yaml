@@ -1,0 +1,37 @@
+# Эмулятор OData 1С:Бухгалтерия (в промышленной среде вместо него —
+# адрес публикации реальной информационной базы в ConfigMap ONEC_ODATA_URL).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: onec-mock
+  namespace: rentestate
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: onec-mock }
+  template:
+    metadata:
+      labels: { app: onec-mock }
+    spec:
+      containers:
+        - name: onec-mock
+          image: rentestate/onec-odata-mock:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8090 }]
+          env:
+            - { name: ONEC_USER, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: ONEC_USER } } }
+            - { name: ONEC_PASSWORD, valueFrom: { secretKeyRef: { name: rentestate-secrets, key: ONEC_PASSWORD } } }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8090 }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: onec-mock
+  namespace: rentestate
+spec:
+  selector: { app: onec-mock }
+  ports: [{ port: 8090 }]
