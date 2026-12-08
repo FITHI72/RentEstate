@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package auth.v1;
+
+option go_package = "github.com/FITHI72/rentestate/gen/go/auth/v1;authv1";
+
+// AuthService — регистрация, вход и сведения о пользователях.
+service AuthService {
+  rpc Register(RegisterRequest) returns (AuthResponse);
+  rpc Login(LoginRequest) returns (AuthResponse);
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc GetUsers(GetUsersRequest) returns (GetUsersResponse);
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_TENANT = 1;   // арендатор
+  ROLE_LANDLORD = 2; // арендодатель
+  ROLE_ADMIN = 3;    // администратор агентства
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  string full_name = 3;
+  string phone = 4;
+  Role role = 5;
+  string created_at = 6; // RFC 3339
+}
+
+message RegisterRequest {
+  string email = 1;
+  string password = 2;
+  string full_name = 3;
+  string phone = 4;
+  Role role = 5;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message AuthResponse {
+  string access_token = 1;
+  int64 expires_at = 2; // unix-время
+  User user = 3;
+}
+
+message GetUserRequest { string id = 1; }
+
+message GetUsersRequest { repeated string ids = 1; }
+
+message GetUsersResponse { repeated User users = 1; }

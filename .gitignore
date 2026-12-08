@@ -1,0 +1,11 @@
+# сборка
+/bin/
+*.exe
+# фронтенд
+web/node_modules/
+web/dist/
+# IDE и окружение
+.idea/
+.vscode/
+.env
+*.log

@@ -1,0 +1,178 @@
+# Единый GraphQL API системы RentEstate (API Gateway).
+# Шлюз агрегирует данные auth-, property-, lease- и integration-service,
+# с которыми общается по gRPC.
+
+scalar Upload
+
+enum Role { TENANT LANDLORD ADMIN }
+enum PropertyType { APARTMENT HOUSE ROOM COMMERCIAL }
+enum PropertyStatus { AVAILABLE RENTED ARCHIVED }
+enum ApplicationStatus { PENDING APPROVED REJECTED }
+enum LeaseStatus { ACTIVE COMPLETED TERMINATED }
+enum PaymentStatus { PENDING PAID OVERDUE }
+
+"Пользователь системы"
+type User {
+  id: ID!
+  email: String!
+  fullName: String!
+  phone: String!
+  role: Role!
+  createdAt: String!
+}
+
+type AuthPayload {
+  token: String!
+  expiresAt: Int!
+  user: User!
+}
+
+type Photo {
+  id: ID!
+  "Адрес изображения, отдаваемого шлюзом из MinIO"
+  url: String!
+}
+
+"Объект недвижимости"
+type Property {
+  id: ID!
+  title: String!
+  description: String!
+  type: PropertyType!
+  city: String!
+  address: String!
+  area: Float!
+  rooms: Int!
+  floor: Int!
+  pricePerMonth: Int!
+  deposit: Int!
+  status: PropertyStatus!
+  photos: [Photo!]!
+  owner: User
+  createdAt: String!
+}
+
+type PropertyPage {
+  items: [Property!]!
+  total: Int!
+}
+
+"Заявка арендатора"
+type Application {
+  id: ID!
+  property: Property
+  tenant: User
+  landlord: User
+  message: String!
+  startDate: String!
+  months: Int!
+  status: ApplicationStatus!
+  createdAt: String!
+}
+
+type Payment {
+  id: ID!
+  period: String!
+  dueDate: String!
+  amount: Int!
+  status: PaymentStatus!
+  paidAt: String
+}
+
+"Договор аренды"
+type Lease {
+  id: ID!
+  number: String!
+  property: Property
+  tenant: User
+  landlord: User
+  startDate: String!
+  endDate: String!
+  monthlyRent: Int!
+  deposit: Int!
+  status: LeaseStatus!
+  payments: [Payment!]!
+  createdAt: String!
+}
+
+"Запись журнала обмена с 1С:Бухгалтерия"
+type SyncRecord {
+  id: ID!
+  eventType: String!
+  entityId: String!
+  onecObject: String!
+  onecRef: String!
+  status: String!
+  error: String!
+  attempts: Int!
+  createdAt: String!
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+  fullName: String!
+  phone: String
+  role: Role!
+}
+
+input PropertyInput {
+  title: String!
+  description: String
+  type: PropertyType!
+  city: String!
+  address: String!
+  area: Float!
+  rooms: Int!
+  floor: Int!
+  pricePerMonth: Int!
+  deposit: Int!
+}
+
+input PropertyFilter {
+  city: String
+  type: PropertyType
+  minPrice: Int
+  maxPrice: Int
+  minRooms: Int
+}
+
+input ApplyInput {
+  propertyId: ID!
+  message: String
+  "Дата начала аренды, ГГГГ-ММ-ДД"
+  startDate: String!
+  months: Int!
+}
+
+type Query {
+  "Текущий пользователь (null для гостя)"
+  me: User
+  "Поиск свободных объектов"
+  properties(filter: PropertyFilter, limit: Int = 12, offset: Int = 0): PropertyPage!
+  property(id: ID!): Property
+  "Объекты текущего арендодателя"
+  myProperties: [Property!]!
+  "Заявки текущего арендатора"
+  myApplications: [Application!]!
+  "Входящие заявки арендодателя"
+  incomingApplications: [Application!]!
+  "Договоры, где пользователь — сторона (администратор видит все)"
+  myLeases: [Lease!]!
+  lease(id: ID!): Lease
+  "Журнал обмена с 1С (администратор)"
+  syncLog(limit: Int = 50): [SyncRecord!]!
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(email: String!, password: String!): AuthPayload!
+  createProperty(input: PropertyInput!): Property!
+  updateProperty(id: ID!, input: PropertyInput!, status: PropertyStatus): Property!
+  uploadPropertyPhoto(propertyId: ID!, file: Upload!): Photo!
+  applyForProperty(input: ApplyInput!): Application!
+  approveApplication(id: ID!): Lease!
+  rejectApplication(id: ID!): Application!
+  "Оплата платежа по графику (в прототипе — имитация эквайринга)"
+  payPayment(id: ID!): Payment!
+}

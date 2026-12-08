@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package integration.v1;
+
+option go_package = "github.com/FITHI72/rentestate/gen/go/integration/v1;integrationv1";
+
+// IntegrationService — журнал обмена с 1С:Бухгалтерия (OData).
+service IntegrationService {
+  rpc ListSyncRecords(ListSyncRecordsRequest) returns (ListSyncRecordsResponse);
+}
+
+message SyncRecord {
+  string id = 1;
+  string event_type = 2;  // lease.signed, payment.paid
+  string entity_id = 3;
+  string onec_object = 4; // Catalog_Контрагенты, Document_... 
+  string onec_ref = 5;    // Ref_Key в 1С
+  string status = 6;      // sent | failed
+  string error = 7;
+  int32 attempts = 8;
+  string created_at = 9;
+}
+
+message ListSyncRecordsRequest { int32 limit = 1; }
+
+message ListSyncRecordsResponse { repeated SyncRecord items = 1; }

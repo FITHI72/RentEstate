@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package property.v1;
+
+option go_package = "github.com/FITHI72/rentestate/gen/go/property/v1;propertyv1";
+
+// PropertyService — каталог объектов недвижимости и фотографии (MinIO).
+service PropertyService {
+  rpc CreateProperty(CreatePropertyRequest) returns (Property);
+  rpc UpdateProperty(UpdatePropertyRequest) returns (Property);
+  rpc GetProperty(GetPropertyRequest) returns (Property);
+  rpc SearchProperties(SearchPropertiesRequest) returns (SearchPropertiesResponse);
+  rpc ListOwnerProperties(ListOwnerPropertiesRequest) returns (SearchPropertiesResponse);
+  rpc UploadPhoto(UploadPhotoRequest) returns (Photo);
+  rpc GetPhoto(GetPhotoRequest) returns (GetPhotoResponse);
+}
+
+enum PropertyType {
+  PROPERTY_TYPE_UNSPECIFIED = 0;
+  PROPERTY_TYPE_APARTMENT = 1;
+  PROPERTY_TYPE_HOUSE = 2;
+  PROPERTY_TYPE_ROOM = 3;
+  PROPERTY_TYPE_COMMERCIAL = 4;
+}
+
+enum PropertyStatus {
+  PROPERTY_STATUS_UNSPECIFIED = 0;
+  PROPERTY_STATUS_AVAILABLE = 1; // свободен
+  PROPERTY_STATUS_RENTED = 2;    // сдан
+  PROPERTY_STATUS_ARCHIVED = 3;  // снят с публикации
+}
+
+message Photo {
+  string id = 1;
+  string property_id = 2;
+  string object_key = 3;
+  string content_type = 4;
+}
+
+message Property {
+  string id = 1;
+  string owner_id = 2;
+  string title = 3;
+  string description = 4;
+  PropertyType type = 5;
+  string city = 6;
+  string address = 7;
+  double area = 8;
+  int32 rooms = 9;
+  int32 floor = 10;
+  int64 price_per_month = 11; // рубли
+  int64 deposit = 12;
+  PropertyStatus status = 13;
+  repeated Photo photos = 14;
+  string created_at = 15;
+}
+
+message PropertyInput {
+  string title = 1;
+  string description = 2;
+  PropertyType type = 3;
+  string city = 4;
+  string address = 5;
+  double area = 6;
+  int32 rooms = 7;
+  int32 floor = 8;
+  int64 price_per_month = 9;
+  int64 deposit = 10;
+}
+
+message CreatePropertyRequest { PropertyInput input = 1; }
+
+message UpdatePropertyRequest {
+  string id = 1;
+  PropertyInput input = 2;
+  PropertyStatus status = 3; // UNSPECIFIED — не менять
+}
+
+message GetPropertyRequest { string id = 1; }
+
+message SearchPropertiesRequest {
+  string city = 1;
+  PropertyType type = 2;
+  int64 min_price = 3;
+  int64 max_price = 4;
+  int32 min_rooms = 5;
+  int32 limit = 6;
+  int32 offset = 7;
+}
+
+message SearchPropertiesResponse {
+  repeated Property items = 1;
+  int32 total = 2;
+}
+
+message ListOwnerPropertiesRequest { string owner_id = 1; }
+
+message UploadPhotoRequest {
+  string property_id = 1;
+  string file_name = 2;
+  string content_type = 3;
+  bytes data = 4;
+}
+
+message GetPhotoRequest { string object_key = 1; }
+
+message GetPhotoResponse {
+  string content_type = 1;
+  bytes data = 2;
+}

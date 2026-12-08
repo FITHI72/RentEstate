@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package lease.v1;
+
+option go_package = "github.com/FITHI72/rentestate/gen/go/lease/v1;leasev1";
+
+// LeaseService — заявки на аренду, договоры и график платежей.
+service LeaseService {
+  rpc CreateApplication(CreateApplicationRequest) returns (Application);
+  rpc ListTenantApplications(ListByUserRequest) returns (ListApplicationsResponse);
+  rpc ListLandlordApplications(ListByUserRequest) returns (ListApplicationsResponse);
+  rpc ApproveApplication(DecideApplicationRequest) returns (Lease);
+  rpc RejectApplication(DecideApplicationRequest) returns (Application);
+  rpc ListLeases(ListByUserRequest) returns (ListLeasesResponse);
+  rpc GetLease(GetLeaseRequest) returns (Lease);
+  rpc PayPayment(PayPaymentRequest) returns (Payment);
+}
+
+enum ApplicationStatus {
+  APPLICATION_STATUS_UNSPECIFIED = 0;
+  APPLICATION_STATUS_PENDING = 1;
+  APPLICATION_STATUS_APPROVED = 2;
+  APPLICATION_STATUS_REJECTED = 3;
+}
+
+enum LeaseStatus {
+  LEASE_STATUS_UNSPECIFIED = 0;
+  LEASE_STATUS_ACTIVE = 1;
+  LEASE_STATUS_COMPLETED = 2;
+  LEASE_STATUS_TERMINATED = 3;
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_PAID = 2;
+  PAYMENT_STATUS_OVERDUE = 3;
+}
+
+message Application {
+  string id = 1;
+  string property_id = 2;
+  string tenant_id = 3;
+  string landlord_id = 4;
+  string message = 5;
+  string start_date = 6; // YYYY-MM-DD
+  int32 months = 7;
+  ApplicationStatus status = 8;
+  string created_at = 9;
+}
+
+message Payment {
+  string id = 1;
+  string lease_id = 2;
+  string period = 3;   // YYYY-MM
+  string due_date = 4; // YYYY-MM-DD
+  int64 amount = 5;
+  PaymentStatus status = 6;
+  string paid_at = 7;
+}
+
+message Lease {
+  string id = 1;
+  string number = 2;
+  string application_id = 3;
+  string property_id = 4;
+  string tenant_id = 5;
+  string landlord_id = 6;
+  string start_date = 7;
+  string end_date = 8;
+  int64 monthly_rent = 9;
+  int64 deposit = 10;
+  LeaseStatus status = 11;
+  repeated Payment payments = 12;
+  string created_at = 13;
+}
+
+message CreateApplicationRequest {
+  string property_id = 1;
+  string message = 2;
+  string start_date = 3;
+  int32 months = 4;
+}
+
+message ListByUserRequest { string user_id = 1; }
+
+message ListApplicationsResponse { repeated Application items = 1; }
+
+message DecideApplicationRequest { string id = 1; }
+
+message ListLeasesResponse { repeated Lease items = 1; }
+
+message GetLeaseRequest { string id = 1; }
+
+message PayPaymentRequest { string id = 1; }
