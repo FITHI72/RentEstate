@@ -25,7 +25,9 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    ports: ["5432:5432"]
+    # порт наружу не публикуется: сервисы обращаются к базе по внутренней сети,
+    # а 5432 на машине разработчика часто занят локальным PostgreSQL.
+    # Для отладки можно добавить: ports: ["15432:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rentestate"]
       interval: 5s
