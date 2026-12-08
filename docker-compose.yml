@@ -48,8 +48,12 @@ services:
       interval: 10s
       retries: 30
 
+  # Официальные образы minio/minio удалены из Docker Hub (сентябрь 2026),
+  # поэтому используется сборка MinIO от Chainguard. Образ по умолчанию
+  # работает от пользователя 65532; запуск от root избавляет от chown тома.
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
+    user: "0:0"
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: minioadmin
